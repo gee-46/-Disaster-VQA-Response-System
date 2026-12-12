@@ -77,6 +77,15 @@ class ApiTests(unittest.TestCase):
         questions = [item["question"] for item in service.get_history(session, 100)]
         self.assertEqual(questions, [str(i) for i in range(104, 4, -1)])
 
+    def test_session_creation(self):
+        from backend.services.history_service import HistoryService
+
+        service = HistoryService()
+        session = service.add_entry("unknown", "Color?", {"answer": "red"})
+        self.assertNotEqual(session, "unknown")
+        self.assertEqual(service.get_history("unknown", 10), [])
+        self.assertEqual(len(service.get_history(session, 10)), 1)
+
     def test_validation(self):
         self.assertEqual(self.client.post("/api/analyze", data={"question": "test"}).status_code, 422)
         self.assertEqual(self.post("  ").status_code, 422)
