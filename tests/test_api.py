@@ -48,6 +48,12 @@ class ApiTests(unittest.TestCase):
         self.assertEqual(image.size, (1920, 960))
         self.assertEqual(image.mode, "RGB")
 
+    def test_pixel_limit(self):
+        buffer = BytesIO()
+        Image.new("1", (5001, 4000)).save(buffer, "PNG")
+        self.assertLess(len(buffer.getvalue()), 1024 * 1024)
+        self.assertEqual(self.post(content=buffer.getvalue()).status_code, 413)
+
     def test_validation(self):
         self.assertEqual(self.client.post("/api/analyze", data={"question": "test"}).status_code, 422)
         self.assertEqual(self.post("  ").status_code, 422)
