@@ -67,6 +67,16 @@ class ApiTests(unittest.TestCase):
         self.assertNotIn("annotated_image", result)
         self.assertEqual(generate.call_args.args[1], "Color?")
 
+    def test_retention(self):
+        from backend.services.history_service import HistoryService
+
+        service = HistoryService()
+        session = None
+        for index in range(105):
+            session = service.add_entry(session, str(index), {"answer": "red"})
+        questions = [item["question"] for item in service.get_history(session, 100)]
+        self.assertEqual(questions, [str(i) for i in range(104, 4, -1)])
+
     def test_validation(self):
         self.assertEqual(self.client.post("/api/analyze", data={"question": "test"}).status_code, 422)
         self.assertEqual(self.post("  ").status_code, 422)
