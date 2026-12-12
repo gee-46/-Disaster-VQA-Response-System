@@ -25,6 +25,10 @@ Upload a scene photo and ask a short visual question such as “What is covering
 
 These are prompts to try. The system has no live incident feed, location lookup or access to conditions outside the frame.
 
+### Writing a useful question
+
+Ask about one visible attribute in plain English. For example, split “What happened here and when?” into observable questions such as “What is on the ground?” and “Is it daylight?” Include the subject each time because the model does not receive session history. Questions about water depth, hidden damage, individual identity or the cause of an event require evidence beyond a single photograph.
+
 ## Run locally
 
 Use Python 3.12 and run these commands from the repository root. The first install command for PyTorch selects Linux CPU wheels. For CUDA or another platform, use the matching torch and torchvision pair from [PyTorch](https://pytorch.org/get-started/locally/) instead.
