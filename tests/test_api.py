@@ -54,6 +54,11 @@ class ApiTests(unittest.TestCase):
         self.assertLess(len(buffer.getvalue()), 1024 * 1024)
         self.assertEqual(self.post(content=buffer.getvalue()).status_code, 413)
 
+    def test_disguised_format(self):
+        buffer = BytesIO()
+        self.photo.save(buffer, "BMP")
+        self.assertEqual(self.post(content=buffer.getvalue()).status_code, 400)
+
     def test_validation(self):
         self.assertEqual(self.client.post("/api/analyze", data={"question": "test"}).status_code, 422)
         self.assertEqual(self.post("  ").status_code, 422)
