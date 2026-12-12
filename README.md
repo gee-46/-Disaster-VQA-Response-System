@@ -89,6 +89,12 @@ Salesforce’s [VQA instructions](https://github.com/salesforce/BLIP#vqa) and [t
 
 The model learns likely answers from these examples. Human agreement on everyday photographs does not establish accuracy on disaster imagery.
 
+### Object detection
+
+The default [YOLOv8n detection weights](https://docs.ultralytics.com/models/yolov8/) use [COCO](https://docs.ultralytics.com/datasets/detect/coco/). The detection task uses class labels and bounding boxes for 80 object categories. Examples include people, cars, buses and boats.
+
+Floodwater, building collapse and fire severity are outside this label set. BLIP may mention water even when the detector returns no boxes. A box around a person conveys neither their condition nor their need for help.
+
 ## Run locally
 
 Use Python 3.12 and run these commands from the repository root. The first install command for PyTorch selects Linux CPU wheels. For CUDA or another platform, use the matching torch and torchvision pair from [PyTorch](https://pytorch.org/get-started/locally/) instead.
