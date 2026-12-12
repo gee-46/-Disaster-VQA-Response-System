@@ -106,7 +106,10 @@ class ApiTests(unittest.TestCase):
         generate.side_effect = lambda *_: dict(answer="red", confidence=.7,
             model="test", risk_level="Unassessed", inference_time_ms=5)
         detect.return_value = (self.photo, [{"label": "bus"}])
-        result = self.post().json()
+        response = self.post()
+        self.assertIn("no-store", response.headers["cache-control"])
+        self.assertIn("no-store", self.client.get("/api/history").headers["cache-control"])
+        result = response.json()
         self.assertTrue(result["annotated_image"].startswith("data:image/jpeg;base64,"))
         self.assertEqual(result["detected_objects"][0]["label"], "bus")
         detect.side_effect = RuntimeError()

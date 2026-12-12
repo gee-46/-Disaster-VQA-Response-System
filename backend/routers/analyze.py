@@ -52,6 +52,7 @@ def analyze_image(request: Request, response: Response, image: UploadFile = File
             overlay, objects = None, None
 
     session = history_service.add_entry(request.cookies.get("vqa_session"), question, result)
+    response.headers["Cache-Control"] = "private, no-store"
     response.set_cookie("vqa_session", session, httponly=True, samesite="strict",
                         secure=request.url.scheme == "https")
     result["detected_objects"] = objects
