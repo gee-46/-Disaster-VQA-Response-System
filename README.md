@@ -101,6 +101,16 @@ Distant aerial views, smoke, darkness, occlusion and unusual perspectives may di
 
 Inspect the original image before accepting a label. Record uncertain cases separately. For urgent decisions, defer to qualified responders and current field reports.
 
+### Evaluating a new collection
+
+1. Obtain permission to use the images. Record their source, event, viewpoint and usage restrictions.
+2. Group near-duplicates and frames from the same event together. Hold out entire events for evaluation.
+3. Have reviewers independently label visible objects and answer fixed questions. Allow “cannot tell” for ambiguous images.
+4. Report answer agreement and detection precision and recall separately. State the matching rules, overlap threshold, sample sizes and results by scene type.
+5. Record weight revisions, package versions, hardware and cold versus warm latency. Preserve a small set of reviewed failure cases.
+
+No disaster-specific benchmark has been run for this repository.
+
 ## Run locally
 
 Use Python 3.12 and run these commands from the repository root. The first install command for PyTorch selects Linux CPU wheels. For CUDA or another platform, use the matching torch and torchvision pair from [PyTorch](https://pytorch.org/get-started/locally/) instead.
