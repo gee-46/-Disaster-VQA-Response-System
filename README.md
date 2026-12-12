@@ -135,6 +135,20 @@ Open http://127.0.0.1:8000/ and select **Launch Analysis**. Choose a JPEG, PNG o
 
 The first analysis downloads about 1.5 GB of weights. Allow several minutes, internet access and a writable cache. For offline inference set `BLIP_SOURCE` to a local [BLIP directory](https://huggingface.co/Salesforce/blip-vqa-base) containing the processor, tokenizer, configuration and model.safetensors. Set `YOLO_SOURCE` to a local yolov8n.pt path. Use trusted weights only. The dashboard uses external fonts and icons.
 
+### Offline startup example
+
+After downloading both sets of weights, start a new shell in the repository root. Activate the environment and replace the paths below with local paths. The offline flag prevents Hugging Face Hub requests.
+
+```sh
+source .venv/bin/activate
+export HF_HUB_OFFLINE=1
+export BLIP_SOURCE=/path/to/blip-vqa-base
+export YOLO_SOURCE=/path/to/yolov8n.pt
+python -m uvicorn backend.main:app --port 8000
+```
+
+For the optional real-model test, run the test command in a shell with the same variables. The unit tests use small generated images and mocks and require no downloaded weights.
+
 ## Docker on CPU
 
 ```sh
