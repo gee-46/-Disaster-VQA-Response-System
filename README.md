@@ -48,6 +48,16 @@ flowchart TD
 
 The two models see the same prepared scene. The server calls BLIP first, then YOLO. BLIP never sees the drawn boxes. The diagram shows data dependencies, and the calls run sequentially.
 
+### Runtime characteristics
+
+| Property | Behavior |
+| --- | --- |
+| Loading | Weights load on the first valid request and remain in process memory. |
+| Compute | BLIP selects CUDA when available and CPU otherwise. Ultralytics selects its own device. |
+| Concurrency | A process lock queues analyses so only one runs at a time per worker. |
+| Output length | Greedy decoding stops at the end token or 32 new tokens. |
+| Timing | The dashboard reports BLIP processing and generation time. Uploads, model loading, detection and response transfer add latency. |
+
 ## Run locally
 
 Use Python 3.12 and run these commands from the repository root. The first install command for PyTorch selects Linux CPU wheels. For CUDA or another platform, use the matching torch and torchvision pair from [PyTorch](https://pytorch.org/get-started/locally/) instead.
