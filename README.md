@@ -4,6 +4,8 @@ Upload a scene photo and ask a short visual question such as “What is covering
 
 **Research prototype.** Both models are general purpose. They can miss hazards and give incorrect answers. Never use an answer to establish road safety, structural stability or rescue priorities. The system does not dispatch assistance.
 
+[Functions](#functions) · [Use cases](#use-cases) · [Architecture](#architecture) · [Training data](#training-data-and-model-provenance) · [Run locally](#run-locally) · [API](#api-and-data-handling) · [Tests](#tests)
+
 ## Functions
 
 | Function | What you get |
