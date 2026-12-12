@@ -158,6 +158,16 @@ curl -b cookies.txt 'http://127.0.0.1:8000/api/history?limit=10'
 
 Use one worker. Inference is serialized to limit memory use. Keep the service private. Before exposing it to others, add authentication, TLS, request body limits at the proxy and rate limiting. Review third-party model and Ultralytics licenses before redistribution.
 
+### Analysis contract
+
+Send `multipart/form-data` with an `image` file and a nonblank `question` string. The server trims surrounding whitespace. The example below is one detection extracted from an illustrative JSON response.
+
+```json
+{"label": "bus", "confidence": 0.87, "box": [20, 230, 800, 740]}
+```
+
+The origin is the top-left of the oriented, resized image. X increases to the right and Y increases downward. Use the returned overlay to display detections directly. To draw on an oriented full-size photo, scale X and Y by their respective full-size to resized dimension ratios.
+
 ## Tests
 
 ```sh
