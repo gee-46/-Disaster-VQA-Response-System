@@ -14,6 +14,17 @@ Upload a scene photo and ask a short visual question such as “What is covering
 | Review recent work | Up to ten recent questions, answers, token scores and timestamps in the dashboard. |
 | Integrate another client | Multipart uploads, JSON results, session history and a health endpoint. |
 
+## Use cases
+
+| Context | Question to try | Follow-up for the reviewer |
+| --- | --- | --- |
+| Flood photo review | What is covering the street? | Check the original photo for reflections or shadows. |
+| Storm cleanup inventory | What is lying across the road? | Compare the answer with other angles before labeling debris. |
+| Response exercise | What vehicles are visible? | Compare vehicle names with the boxes and flag missed objects. |
+| Dataset review | What color is the building? | Compare the answer with a human annotation and record disagreements. |
+
+These are prompts to try. The system has no live incident feed, location lookup or access to conditions outside the frame.
+
 ## Run locally
 
 Use Python 3.12 and run these commands from the repository root. The first install command for PyTorch selects Linux CPU wheels. For CUDA or another platform, use the matching torch and torchvision pair from [PyTorch](https://pytorch.org/get-started/locally/) instead.
