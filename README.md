@@ -80,6 +80,15 @@ The [BLIP paper by Li et al.](https://proceedings.mlr.press/v162/li22n.html) des
 
 The paper covers multiple experimental settings. The [Salesforce checkpoint card](https://huggingface.co/Salesforce/blip-vqa-base) identifies a ViT-base VQA model and does not provide a sample-by-sample training manifest.
 
+### Visual question answering
+
+Salesforce’s [VQA instructions](https://github.com/salesforce/BLIP#vqa) and [training configuration](https://github.com/salesforce/BLIP/blob/main/configs/vqa.yaml) use the following sources for task-specific learning.
+
+- [VQA v2](https://visualqa.org/download.html) pairs COCO photographs with natural-language questions and human answers. The recipe includes the training and validation annotations.
+- [Visual Genome](https://visualgenome.org/) contributes additional questions and answers grounded in images.
+
+The model learns likely answers from these examples. Human agreement on everyday photographs does not establish accuracy on disaster imagery.
+
 ## Run locally
 
 Use Python 3.12 and run these commands from the repository root. The first install command for PyTorch selects Linux CPU wheels. For CUDA or another platform, use the matching torch and torchvision pair from [PyTorch](https://pytorch.org/get-started/locally/) instead.
