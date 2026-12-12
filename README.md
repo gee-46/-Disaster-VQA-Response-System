@@ -74,6 +74,12 @@ The two models see the same prepared scene. The server calls BLIP first, then YO
 
 **This project runs pretrained models.** The repository contains no disaster training corpus, optimizer, training job or custom fine-tuned weights. Uploads and corrections do not update the models. The information below describes the default upstream models. If you supply other weights, check their own model cards and training records.
 
+### BLIP pretraining
+
+The [BLIP paper by Li et al.](https://proceedings.mlr.press/v162/li22n.html) describes learning associations between pictures and language from image–text pairs. Its experiments use COCO, Visual Genome, Conceptual Captions, Conceptual 12M and SBU Captions, with additional LAION data in the larger setting. A captioning model produces alternative descriptions and a filter removes poorly matched captions. This process is called CapFilt.
+
+The paper covers multiple experimental settings. The [Salesforce checkpoint card](https://huggingface.co/Salesforce/blip-vqa-base) identifies a ViT-base VQA model and does not provide a sample-by-sample training manifest.
+
 ## Run locally
 
 Use Python 3.12 and run these commands from the repository root. The first install command for PyTorch selects Linux CPU wheels. For CUDA or another platform, use the matching torch and torchvision pair from [PyTorch](https://pytorch.org/get-started/locally/) instead.
