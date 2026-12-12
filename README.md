@@ -70,6 +70,10 @@ The two models see the same prepared scene. The server calls BLIP first, then YO
 | [Dashboard script](frontend/script.js) | Submit requests and render results and errors. |
 | [API tests](tests/test_api.py) | Exercise validation, isolation and optional real inference. |
 
+## Training data and model provenance
+
+**This project runs pretrained models.** The repository contains no disaster training corpus, optimizer, training job or custom fine-tuned weights. Uploads and corrections do not update the models. The information below describes the default upstream models. If you supply other weights, check their own model cards and training records.
+
 ## Run locally
 
 Use Python 3.12 and run these commands from the repository root. The first install command for PyTorch selects Linux CPU wheels. For CUDA or another platform, use the matching torch and torchvision pair from [PyTorch](https://pytorch.org/get-started/locally/) instead.
