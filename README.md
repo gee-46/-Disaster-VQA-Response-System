@@ -180,6 +180,12 @@ The origin is the top-left of the oriented, resized image. X increases to the ri
 | Empty history | Reuse the same cookie and worker. Restarting the process clears history. |
 | Models unloaded on startup | Submit a valid analysis before checking the health flags again. |
 
+### Handling sensitive images
+
+Use authorized images and remove identifying details before upload. Model inference runs on the server. The browser sends the photo and question to that server, which may be remote. Multipart processing can temporarily spool uploads to disk. The application keeps no photo archive.
+
+Anyone with a valid session cookie may retrieve that session’s recent text. Do not share `cookies.txt`. Closing a tab does not erase server memory. Avoid putting names, addresses or other sensitive identifiers in questions.
+
 ## Tests
 
 ```sh
