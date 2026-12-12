@@ -168,6 +168,18 @@ Send `multipart/form-data` with an `image` file and a nonblank `question` string
 
 The origin is the top-left of the oriented, resized image. X increases to the right and Y increases downward. Use the returned overlay to display detections directly. To draw on an oriented full-size photo, scale X and Y by their respective full-size to resized dimension ratios.
 
+### Troubleshooting
+
+| Symptom | Action |
+| --- | --- |
+| HTTP 400 | Re-export a corrupt or unsupported file as a still JPEG, PNG or WebP. |
+| HTTP 413 | Check both compressed file size and pixel count. Resize the image before uploading. |
+| HTTP 422 | Supply both form fields and check the question length or history limit. |
+| HTTP 503 | Inspect server logs, model paths, download access and available memory. |
+| Answer without detection service | Check the YOLO weight path and Ultralytics installation. |
+| Empty history | Reuse the same cookie and worker. Restarting the process clears history. |
+| Models unloaded on startup | Submit a valid analysis before checking the health flags again. |
+
 ## Tests
 
 ```sh
