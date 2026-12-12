@@ -59,6 +59,14 @@ class ApiTests(unittest.TestCase):
         self.photo.save(buffer, "BMP")
         self.assertEqual(self.post(content=buffer.getvalue()).status_code, 400)
 
+    @patch.object(object_detector, "detect_objects", return_value=(None, []))
+    @patch.object(vqa_pipeline, "generate", return_value={"answer": "red"})
+    def test_no_objects(self, generate, detect):
+        result = self.post("  Color?  ").json()
+        self.assertEqual(result["detected_objects"], [])
+        self.assertNotIn("annotated_image", result)
+        self.assertEqual(generate.call_args.args[1], "Color?")
+
     def test_validation(self):
         self.assertEqual(self.client.post("/api/analyze", data={"question": "test"}).status_code, 422)
         self.assertEqual(self.post("  ").status_code, 422)
