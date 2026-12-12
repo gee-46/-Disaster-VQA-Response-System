@@ -26,6 +26,17 @@ class ApiTests(unittest.TestCase):
         for url in ("/", "/style.css", "/script.js", "/api/health"):
             self.assertEqual(self.client.get(url).status_code, 200)
 
+    def test_orientation(self):
+        from backend.routers.analyze import read_image
+        from fastapi import UploadFile
+
+        exif = Image.Exif()
+        exif[274] = 6  # Rotate 90 degrees clockwise.
+        buffer = BytesIO()
+        self.photo.save(buffer, "JPEG", exif=exif)
+        buffer.seek(0)
+        self.assertEqual(read_image(UploadFile(buffer)).size, (30, 40))
+
     def test_validation(self):
         self.assertEqual(self.client.post("/api/analyze", data={"question": "test"}).status_code, 422)
         self.assertEqual(self.post("  ").status_code, 422)
