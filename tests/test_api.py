@@ -37,6 +37,17 @@ class ApiTests(unittest.TestCase):
         buffer.seek(0)
         self.assertEqual(read_image(UploadFile(buffer)).size, (30, 40))
 
+    def test_resize(self):
+        from backend.routers.analyze import read_image
+        from fastapi import UploadFile
+
+        buffer = BytesIO()
+        Image.new("L", (2400, 1200)).save(buffer, "PNG")
+        buffer.seek(0)
+        image = read_image(UploadFile(buffer))
+        self.assertEqual(image.size, (1920, 960))
+        self.assertEqual(image.mode, "RGB")
+
     def test_validation(self):
         self.assertEqual(self.client.post("/api/analyze", data={"question": "test"}).status_code, 422)
         self.assertEqual(self.post("  ").status_code, 422)
