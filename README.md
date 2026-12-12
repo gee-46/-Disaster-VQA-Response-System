@@ -58,6 +58,18 @@ The two models see the same prepared scene. The server calls BLIP first, then YO
 | Output length | Greedy decoding stops at the end token or 32 new tokens. |
 | Timing | The dashboard reports BLIP processing and generation time. Uploads, model loading, detection and response transfer add latency. |
 
+### Code guide
+
+| Component | Responsibility |
+| --- | --- |
+| [Application](backend/main.py) | Mount the dashboard and register routes. |
+| [Analysis route](backend/routers/analyze.py) | Validate, orient and resize images, call both models and encode the overlay. |
+| [VQA pipeline](backend/ml/model_pipeline.py) | Load BLIP, generate text and compute the token score. |
+| [Detector](backend/ml/object_detection.py) | Extract labels, scores and bounding boxes. |
+| [History service](backend/services/history_service.py) | Store recent answers by session. |
+| [Dashboard script](frontend/script.js) | Submit requests and render results and errors. |
+| [API tests](tests/test_api.py) | Exercise validation, isolation and optional real inference. |
+
 ## Run locally
 
 Use Python 3.12 and run these commands from the repository root. The first install command for PyTorch selects Linux CPU wheels. For CUDA or another platform, use the matching torch and torchvision pair from [PyTorch](https://pytorch.org/get-started/locally/) instead.
