@@ -4,6 +4,16 @@ Upload a scene photo and ask a short visual question such as “What is covering
 
 **Research prototype.** Both models are general purpose. They can miss hazards and give incorrect answers. Never use an answer to establish road safety, structural stability or rescue priorities. The system does not dispatch assistance.
 
+## Functions
+
+| Function | What you get |
+| --- | --- |
+| Preview a photo | Drag a file into the input area or browse for a replacement. |
+| Ask a visual question | A short answer about one image. Each question is independent. |
+| Inspect detections | A count, class labels, detection scores and a labeled image when boxes are available. |
+| Review recent work | Up to ten recent questions, answers, token scores and timestamps in the dashboard. |
+| Integrate another client | Multipart uploads, JSON results, session history and a health endpoint. |
+
 ## Run locally
 
 Use Python 3.12 and run these commands from the repository root. The first install command for PyTorch selects Linux CPU wheels. For CUDA or another platform, use the matching torch and torchvision pair from [PyTorch](https://pytorch.org/get-started/locally/) instead.
