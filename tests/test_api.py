@@ -1,0 +1,68 @@
+import os
+import unittest
+from io import BytesIO
+from unittest.mock import patch
+
+from fastapi.testclient import TestClient
+from PIL import Image
+
+from backend.main import app
+from backend.routers.analyze import object_detector, vqa_pipeline
+
+
+class ApiTests(unittest.TestCase):
+    def setUp(self):
+        self.client = TestClient(app)
+        self.photo = Image.new("RGB", (40, 30), "red")
+        buffer = BytesIO()
+        self.photo.save(buffer, "PNG")
+        self.content = buffer.getvalue()
+
+    def post(self, question="What color?", content=None):
+        return self.client.post("/api/analyze", data={"question": question},
+                                files={"image": ("test.png", self.content if content is None else content)})
+
+    def test_dashboard(self):
+        for url in ("/", "/style.css", "/script.js", "/api/health"):
+            self.assertEqual(self.client.get(url).status_code, 200)
+
+    def test_validation(self):
+        self.assertEqual(self.client.post("/api/analyze", data={"question": "test"}).status_code, 422)
+        self.assertEqual(self.post("  ").status_code, 422)
+        self.assertEqual(self.post("a" * 501).status_code, 422)
+        self.assertEqual(self.post(content=b"bad").status_code, 400)
+        self.assertEqual(self.post(content=b"x" * (10 * 1024**2 + 1)).status_code, 413)
+        self.assertEqual(self.client.get("/api/history?limit=-1").status_code, 422)
+
+    @patch.object(vqa_pipeline, "generate", side_effect=RuntimeError("offline"))
+    def test_unavailable(self, generate):
+        with self.assertLogs(level="ERROR"):
+            self.assertEqual(self.post().status_code, 503)
+        self.assertEqual(self.client.get("/api/history").json(), [])
+
+    @patch.object(vqa_pipeline, "generate")
+    @patch.object(object_detector, "detect_objects")
+    def test_history_and_detection(self, detect, generate):
+        generate.side_effect = lambda *_: dict(answer="red", confidence=.7,
+            model="test", risk_level="Unassessed", inference_time_ms=5)
+        detect.return_value = (self.photo, [{"label": "bus"}])
+        result = self.post().json()
+        self.assertTrue(result["annotated_image"].startswith("data:image/jpeg;base64,"))
+        self.assertEqual(result["detected_objects"][0]["label"], "bus")
+        detect.side_effect = RuntimeError()
+        with self.assertLogs(level="ERROR"):
+            self.assertIsNone(self.post("Second?").json()["detected_objects"])
+        history = self.client.get("/api/history?limit=1").json()
+        self.assertEqual([item["question"] for item in history], ["Second?"])
+        self.assertNotIn("annotated_image", self.client.get("/api/history").json()[1])
+        self.assertEqual(TestClient(app).get("/api/history").json(), [])
+
+    @unittest.skipUnless(os.getenv("RUN_MODELS"), "requires BLIP and YOLO weights")
+    def test_real_models(self):
+        from ultralytics.utils import ASSETS
+        response = self.post("What vehicle is in the picture?", (ASSETS / "bus.jpg").read_bytes())
+        self.assertEqual(response.status_code, 200, response.text[:120])
+        result = response.json()
+        self.assertIn("bus", result["answer"].lower())
+        self.assertIn("bus", [obj["label"] for obj in result["detected_objects"]])
+        self.assertTrue(0 < result["confidence"] <= 1)

@@ -26,7 +26,7 @@
             <li><a href="#dashboard">Dashboard</a></li>
             <li><a href="#architecture">Architecture</a></li>
             <li><a href="#tech">Tech Stack</a></li>
-            <li><a href="#impact">Impact</a></li>
+
         </ul>
     </nav>
 
@@ -48,15 +48,15 @@
                 <h3>Input Feed</h3>
                 <div class="upload-zone" id="upload-zone">
                     <i class="fa-solid fa-cloud-arrow-up upload-icon"></i>
-                    <p>Drag & Drop satellite/drone imagery here</p>
+                    <p>Drop a JPEG, PNG or WebP image up to 10 MiB</p>
                     <span class="or">or</span>
-                    <label for="file-input" class="file-label">Browse Files</label>
-                    <input type="file" id="file-input" accept="image/*" hidden>
-                    <img id="image-preview" src="" alt="Preview" style="display: none;">
+                    <label for="file-input" tabindex="0" role="button" class="file-label">Browse Files</label>
+                    <input type="file" id="file-input" accept="image/jpeg,image/png,image/webp" hidden>
+                    <img id="image-preview" alt="Preview" style="display: none;">
                 </div>
                 <div class="query-box">
-                    <label for="query-input">Command / Query</label>
-                    <textarea id="query-input" placeholder="e.g. What is the extent of structural damage?"></textarea>
+                    <label for="query-input">Question about the image</label>
+                    <textarea id="query-input" maxlength="500" placeholder="e.g. What is covering the road?"></textarea>
                 </div>
                 <button id="analyze-btn" class="analyze-btn">
                     <span>Initiate Scan</span>
@@ -67,12 +67,14 @@
                 <div class="output-header">
                     <h3>Analysis Output</h3>
                     <div class="status-indicator">
-                        <span class="status-dot"></span> <span id="status-text">System Standby</span>
+                        <span class="status-dot"></span> <span id="status-text" role="status">System Standby</span>
                     </div>
                 </div>
+                <p class="notice">Research use only. A high token score does not mean the answer is correct. Verify conditions independently before making safety decisions.</p>
+                <p id="error" role="alert"></p>
                 <div id="loading-state" class="loading-state hidden">
                     <div class="radar-spinner"></div>
-                    <p>Processing Neural Vision Models...</p>
+                    <p>Analyzing image. The first request may take several minutes to load models.</p>
                 </div>
                 <div id="results-state" class="results-state hidden">
                     <div class="result-card answer-card">
@@ -81,7 +83,7 @@
                     </div>
                     <div class="metrics-grid">
                         <div class="metric-card">
-                            <h4>Confidence</h4>
+                            <h4>Token score</h4>
                             <div class="confidence-meter">
                                 <span id="confidence-val">0%</span>
                                 <div class="progress-bar-bg">
@@ -90,19 +92,21 @@
                             </div>
                         </div>
                         <div class="metric-card">
-                            <h4>Risk Level</h4>
-                            <div id="risk-badge" class="risk-badge low">Low</div>
+                            <h4>Objects detected</h4>
+                            <div id="object-count" class="risk-badge">—</div>
                         </div>
                     </div>
+                    <p id="objects"></p>
+                    <img id="overlay" hidden alt="Detected objects with labeled bounding boxes">
                     <div class="session-info">
                         <p>Inference Time: <span id="inference-time" class="neon-text">0ms</span></p>
-                        <p>Model: <span class="neon-text">Vision-Text-Fusion-v2.1</span></p>
+                        <p>Model: <span id="model" class="neon-text">BLIP</span></p>
                     </div>
                 </div>
             </div>
             <div class="glass-panel history-panel" style="margin-top: 2rem; grid-column: 1 / -1;">
                 <div class="output-header">
-                    <h3>Recent AI Sessions</h3>
+                    <h3>Session history</h3>
                 </div>
                 <div id="history-list" class="history-list">
                     <div class="history-empty">Loading history...</div>
@@ -124,8 +128,8 @@
             <div class="arch-box highlight-purple">FastAPI Backend</div>
             <div class="arch-arrow"><i class="fa-solid fa-arrow-right"></i></div>
             <div class="model-stack">
-                <div class="arch-box small">Vision Encoder (CLIP/ViT)</div>
-                <div class="arch-box small">LLM (LLaVA/Qwen)</div>
+                <div class="arch-box small">BLIP visual QA</div>
+                <div class="arch-box small">YOLOv8 object detection</div>
             </div>
         </div>
     </section>
@@ -154,28 +158,7 @@
             <div class="tech-card">
                 <i class="fa-brands fa-docker tech-icon"></i>
                 <h3>Deployment</h3>
-                <p>Docker, Cloud GPU</p>
-            </div>
-        </div>
-    </section>
-
-    <section id="impact" class="impact-section">
-        <div class="section-title">
-            <h2>Research & Impact</h2>
-            <div class="title-line"></div>
-        </div>
-        <div class="impact-stats">
-            <div class="stat-card">
-                <h3 class="counter" data-target="95">0</h3><span>%</span>
-                <p>Accuracy in identifying hazards</p>
-            </div>
-            <div class="stat-card">
-                <h3 class="counter" data-target="15">0</h3><span>x</span>
-                <p>Faster than manual assessment</p>
-            </div>
-            <div class="stat-card">
-                <h3 class="counter" data-target="24">0</h3><span>/7</span>
-                <p>Autonomous monitoring</p>
+                <p>Docker, CPU or CUDA</p>
             </div>
         </div>
     </section>

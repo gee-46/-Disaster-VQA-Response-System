@@ -38,3 +38,6 @@ Thumbs.db
 
 # Backend specific
 backend/ml/_pycache_/
+cookies.txt
+
+.venv/

@@ -1,214 +1,134 @@
-document.addEventListener('DOMContentLoaded', () => {
-    // --- Upload Zone Logic ---
-    const dropZone = document.getElementById('upload-zone');
-    const fileInput = document.getElementById('file-input');
-    const imagePreview = document.getElementById('image-preview');
-    let selectedFile = null;
+const byId = id => document.getElementById(id);
+const zone = byId('upload-zone');
+const input = byId('file-input');
+const question = byId('query-input');
+const button = byId('analyze-btn');
+const preview = byId('image-preview');
+const results = byId('results-state');
+const statusText = byId('status-text');
+const errorText = byId('error');
+let selected;
 
-    // Prevent default drag behaviors
-    ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
-        dropZone.addEventListener(eventName, preventDefaults, false);
-    });
+function resetResults() {
+    results.classList.add('hidden');
+    errorText.textContent = '';
+    statusText.textContent = 'Standby';
+}
 
-    function preventDefaults(e) { e.preventDefault(); e.stopPropagation(); }
+function select(file) {
+    if (!file || button.disabled) return;
+    resetResults();
+    if (selected) URL.revokeObjectURL(preview.src);
+    selected = null;
+    preview.style.display = 'none';
+    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type) ||
+        file.size > 10 * 1024 * 1024) {
+        errorText.textContent = 'Choose a JPEG, PNG or WebP up to 10 MiB.';
+        return;
+    }
+    selected = file;
+    preview.src = URL.createObjectURL(file);
+    preview.style.display = 'block';
+}
 
-    // Highlight drop zone on drag over
-    ['dragenter', 'dragover'].forEach(eventName => {
-        dropZone.addEventListener(eventName, () => dropZone.classList.add('dragover'), false);
-    });
-    ['dragleave', 'drop'].forEach(eventName => {
-        dropZone.addEventListener(eventName, () => dropZone.classList.remove('dragover'), false);
-    });
+document.querySelector('.file-label').onkeydown = event => {
+    if (['Enter', ' '].includes(event.key)) {
+        event.preventDefault();
+        input.click();
+    }
+};
+input.onchange = () => {
+    select(input.files[0]);
+    input.value = '';
+};
+question.oninput = resetResults;
+zone.ondragover = event => {
+    event.preventDefault();
+    zone.classList.add('dragover');
+};
+zone.ondragleave = () => zone.classList.remove('dragover');
+zone.ondrop = event => {
+    event.preventDefault();
+    zone.ondragleave();
+    select(event.dataTransfer.files[0]);
+};
 
-    // Handle drop
-    dropZone.addEventListener('drop', (e) => {
-        let dt = e.dataTransfer;
-        let files = dt.files;
-        handleFiles(files);
-    });
+const percent = value => Math.round(value * 100) + '%';
 
-    // Handle file input click
-    fileInput.addEventListener('change', function () {
-        handleFiles(this.files);
-    });
+function showResult(data) {
+    byId('ai-answer').textContent = data.answer;
+    byId('confidence-val').textContent = percent(data.confidence);
+    byId('confidence-bar').style.width = percent(data.confidence);
+    byId('object-count').textContent = data.detected_objects?.length ?? '—';
+    byId('model').textContent = data.model;
+    byId('inference-time').textContent = data.inference_time_ms + ' ms';
+    const objects = data.detected_objects;
+    byId('objects').textContent = objects === null ? 'Object detection unavailable.' :
+        objects.length ? objects.map(o => o.label + ' ' + percent(o.confidence)).join(' · ') :
+        'No objects detected.';
+    const overlay = byId('overlay');
+    overlay.hidden = !data.annotated_image;
+    if (data.annotated_image) overlay.src = data.annotated_image;
+    results.classList.remove('hidden');
+    statusText.textContent = 'Complete';
+}
 
-    function handleFiles(files) {
-        if (files && files.length > 0) {
-            selectedFile = files[0];
-            const reader = new FileReader();
-            reader.readAsDataURL(selectedFile);
-            reader.onloadend = function () {
-                imagePreview.src = reader.result;
-                imagePreview.style.display = 'block';
+button.onclick = async () => {
+    resetResults();
+    if (!selected || !question.value.trim()) {
+        errorText.textContent = 'Choose an image and enter a question.';
+        return;
+    }
+    button.disabled = input.disabled = question.disabled = true;
+    statusText.textContent = 'Analyzing';
+    byId('loading-state').classList.remove('hidden');
+    try {
+        const body = new FormData();
+        body.append('image', selected);
+        body.append('question', question.value.trim());
+        const response = await fetch('/api/analyze', {method: 'POST', body});
+        const data = await response.json();
+        if (!response.ok) {
+            throw new Error(typeof data.detail === 'string' ? data.detail : 'Check your image and question.');
+        }
+        showResult(data);
+        await loadHistory();
+    } catch (error) {
+        statusText.textContent = 'Failed';
+        errorText.textContent = error.message;
+    } finally {
+        button.disabled = input.disabled = question.disabled = false;
+        byId('loading-state').classList.add('hidden');
+    }
+};
+
+async function loadHistory() {
+    const list = byId('history-list');
+    try {
+        const response = await fetch('/api/history?limit=10', {cache: 'no-store'});
+        if (!response.ok) throw new Error();
+        const items = await response.json();
+        list.replaceChildren();
+        if (!items.length) list.textContent = 'Your questions and answers will appear here.';
+        for (const item of items) {
+            const row = document.createElement('article');
+            row.className = 'history-item';
+            const lines = {
+                header: new Date(item.timestamp).toLocaleString(),
+                q: item.question,
+                a: item.answer,
+                meta: item.model + ' · Token score ' + percent(item.confidence)
+            };
+            for (const [key, value] of Object.entries(lines)) {
+                const line = document.createElement('div');
+                line.className = 'history-' + key;
+                line.textContent = value;
+                row.appendChild(line);
             }
+            list.appendChild(row);
         }
+    } catch {
+        list.textContent = 'History unavailable.';
     }
-
-    // --- API Integration & UI Update ---
-    const analyzeBtn = document.getElementById('analyze-btn');
-    const queryInput = document.getElementById('query-input');
-
-    // UI Elements for output
-    const statusDot = document.querySelector('.status-dot');
-    const statusText = document.getElementById('status-text');
-    const loadingState = document.getElementById('loading-state');
-    const resultsState = document.getElementById('results-state');
-
-    // Result elements
-    const aiAnswer = document.getElementById('ai-answer');
-    const confidenceVal = document.getElementById('confidence-val');
-    const confidenceBar = document.getElementById('confidence-bar');
-    const riskBadge = document.getElementById('risk-badge');
-    const inferenceTime = document.getElementById('inference-time');
-
-    analyzeBtn.addEventListener('click', async () => {
-        if (!selectedFile && !queryInput.value) {
-            alert("Please provide an image or question to analyze.");
-            return;
-        }
-
-        // Setup Loading UI
-        loadingState.classList.remove('hidden');
-        resultsState.classList.add('hidden');
-        statusDot.style.background = '#00f0ff'; // Blue for processing
-        statusDot.style.boxShadow = '0 0 10px #00f0ff';
-        statusText.textContent = 'System Scanning...';
-
-        analyzeBtn.disabled = true;
-
-        try {
-            const formData = new FormData();
-            if (selectedFile) formData.append('image', selectedFile);
-            formData.append('question', queryInput.value || 'General damage assessment');
-
-            // Send to FastAPI backend
-            const response = await fetch('http://localhost:8000/api/analyze', {
-                method: 'POST',
-                body: formData
-            });
-
-            if (!response.ok) throw new Error('API request failed');
-
-            const data = await response.json();
-            updateResultsUI(data);
-
-        } catch (error) {
-            console.error(error);
-            // Hide loading, revert status
-            loadingState.classList.add('hidden');
-            statusDot.style.background = '#ef4444'; // Red for error
-            statusDot.style.boxShadow = '0 0 10px #ef4444'
-              statusText.textContent = 'System Error';
-            analyzeBtn.disabled = false;
-
-            alert("Error connecting to the VQA Backend. Ensure the FastAPI server and AI model are running.");
-        }
-    });
-
-    function updateResultsUI(data) {
-        // Hide loading, show results
-        loadingState.classList.add('hidden');
-        resultsState.classList.remove('hidden');
-
-        // Update Status indicator
-        statusDot.style.background = '#10b981'; // Green for ready
-        statusDot.style.boxShadow = '0 0 10px #10b981';
-        statusText.textContent = 'Analysis Complete';
-
-        // Update Text
-        aiAnswer.textContent = data.answer;
-
-        // Update Confidence
-        const confPercent = Math.round(data.confidence * 100);
-        confidenceVal.textContent = `${confPercent}%`;
-
-        // Timeout for CSS transition to trigger properly
-        setTimeout(() => {
-            confidenceBar.style.width = `${confPercent}%`;
-        }, 100);
-
-        // Update Risk Badge
-        riskBadge.textContent = data.risk_level;
-        riskBadge.className = 'risk-badge ' + data.risk_level.toLowerCase();
-
-        // Stats
-        inferenceTime.textContent = `${data.inference_time_ms}ms`;
-
-        analyzeBtn.disabled = false;
-
-        // Refresh History
-        loadHistory();
-    }
-
-    // --- History Integration ---
-    const historyList = document.getElementById('history-list');
-
-    async function loadHistory() {
-        try {
-            const res = await fetch('http://localhost:8000/api/history?limit=10');
-            if (!res.ok) return;
-            const historyData = await res.json();
-
-            if (historyData.length === 0) return;
-
-            historyList.innerHTML = ''; // Clear current list
-
-            historyData.forEach(item => {
-                const date = new Date(item.timestamp).toLocaleString();
-                const confPercent = Math.round((item.confidence || 0) * 100);
-
-                const historyEl = document.createElement('div');
-                historyEl.className = 'history-item';
-                historyEl.innerHTML = `
-                    <div class="history-header">
-                        <span><i class="fa-regular fa-clock"></i> ${date}</span>
-                        <span>Model: ${item.model || 'Unknown'}</span>
-                    </div>
-                    <div class="history-q">Q: ${item.question}</div>
-                    <div class="history-a">A: ${item.answer}</div>
-                    <div class="history-meta">
-                        <span class="history-badge ${item.risk_level ? item.risk_level.toLowerCase() : 'low'}">${item.risk_level || 'N/A'} Risk</span>
-                        <span>Conf: <span class="neon-text">${confPercent}%</span></span>
-                        <span>Time: ${item.inference_time_ms}ms</span>
-                    </div>
-                `;
-                historyList.appendChild(historyEl);
-            });
-        } catch (error) {
-            console.error("Failed to load history:", error);
-        }
-    }
-
-    // Load history on startup
-    loadHistory();
-
-    // --- Counters Animation ---
-    const counters = document.querySelectorAll('.counter');
-    const speed = 200; // lower is slower
-
-    const observer = new IntersectionObserver((entries) => {
-        entries.forEach(entry => {
-            if (entry.isIntersecting) {
-                const counter = entry.target;
-                const updateCount = () => {
-                    const target = +counter.getAttribute('data-target');
-                    const count = +counter.innerText;
-                    const inc = target / speed;
-                                      if (count < target) {
-                        counter.innerText = Math.ceil(count + inc);
-                        setTimeout(updateCount, 15);
-                    } else {
-                        counter.innerText = target;
-                    }
-                };
-                updateCount();
-                observer.unobserve(counter);
-            }
-        });
-    });
-
-    counters.forEach(counter => observer.observe(counter));
-});
-
-  
-
+}
+loadHistory();

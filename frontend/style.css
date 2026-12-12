@@ -731,3 +731,11 @@ footer {
     color: var(--text-muted);
     padding: 3rem 1rem;
 }
+
+.glass-panel { min-width: 0; overflow-wrap: anywhere; }
+.notice, #objects { margin: 1rem 0; line-height: 1.6; color: var(--text-muted); }
+#error { color: #ffa79c; margin-bottom: 1rem; }
+#overlay { width: 100%; border-radius: 8px; }
+#image-preview { position: static; height: auto; max-height: 300px; object-fit: contain; margin-top: 1rem; }
+.analyze-btn:disabled { opacity: .55; cursor: wait; }
+.file-label:focus-visible { outline: 2px solid white; }

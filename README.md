@@ -1,185 +1,60 @@
-# 🚨 Disaster VQA Response System  
-### Multimodal AI for Real-Time Disaster Assessment  
+# Disaster VQA Response System
 
-<p align="center">
+Upload a scene photo and ask a short visual question such as “What is covering the road?” FastAPI serves the dashboard and API together. Salesforce BLIP VQA Base answers from the photo. YOLOv8n independently locates common objects and draws a labeled preview.
 
-![Python](https://img.shields.io/badge/Python-3.10+-blue?style=for-the-badge&logo=python)
-![PyTorch](https://img.shields.io/badge/PyTorch-Deep%20Learning-red?style=for-the-badge&logo=pytorch)
-![FastAPI](https://img.shields.io/badge/FastAPI-Backend-green?style=for-the-badge&logo=fastapi)
-![Transformers](https://img.shields.io/badge/HuggingFace-Transformers-yellow?style=for-the-badge&logo=huggingface)
-![Docker](https://img.shields.io/badge/Docker-Containerized-blue?style=for-the-badge&logo=docker)
-![Status](https://img.shields.io/badge/Project-Active-success?style=for-the-badge)
-![License](https://img.shields.io/badge/License-Apache%202.0-blue?style=for-the-badge&logo=apache)
+**Research prototype.** Both models are general purpose. They can miss hazards and give incorrect answers. Never use an answer to establish road safety, structural stability or rescue priorities. The system does not dispatch assistance.
 
-</p>
+## Run locally
 
----
+Use Python 3.12 and run these commands from the repository root. The first install command for PyTorch selects Linux CPU wheels. For CUDA or another platform, use the matching torch and torchvision pair from [PyTorch](https://pytorch.org/get-started/locally/) instead.
 
-## 🌍 Overview
-
-The **Disaster VQA Response System** is a next-generation multimodal AI application that analyzes disaster imagery and answers operational questions in real time.
-
-Instead of simple classification, this system performs **context-aware reasoning** using Vision-Language Models (VLMs).
-
-Example:
-
-> 🖼 Image: Flooded highway  
-> ❓ Question: *Is the road passable?*  
-> 🤖 Answer: *No, water levels appear unsafe for vehicle passage.*  
-> 📊 Confidence: 87%
-
-
-
-# 🧠 System Architecture
-
-```
-Image → Vision Encoder → Image Embeddings  
-Question → Language Encoder → Text Embeddings  
-Cross-Modal Fusion → Contextual Reasoning  
-Output → Answer + Confidence Score
+```sh
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install torch==2.8.0 torchvision==0.23.0 --index-url https://download.pytorch.org/whl/cpu
+python -m pip install -r backend/requirements.txt
+python -m uvicorn backend.main:app --port 8000
 ```
 
----
+Open http://127.0.0.1:8000/ and select **Launch Analysis**. Choose a JPEG, PNG or WebP up to 10 MiB and 20 megapixels. Enter a question of up to 500 characters. Use **Initiate Scan**. Images are oriented and scaled to fit 1920 × 1920 before inference.
 
-# ⚙️ Tech Stack
+The first analysis downloads about 1.5 GB of weights. Allow several minutes, internet access and a writable cache. For offline inference set `BLIP_SOURCE` to a local [BLIP directory](https://huggingface.co/Salesforce/blip-vqa-base) containing the processor, tokenizer, configuration and model.safetensors. Set `YOLO_SOURCE` to a local yolov8n.pt path. Use trusted weights only. The dashboard uses external fonts and icons.
 
-## 🔹 AI / ML Model Specifications
+## Docker on CPU
 
-### Active Model: `Salesforce/blip-vqa-base`
-While the initial design accounted for heavy-weight models like **LLaVA** and **Qwen-VL**, the current active implementation utilizes **BLIP (Bootstrapping Language-Image Pre-training)**. 
-
-**Why BLIP?**
-* **Hardware Efficiency:** BLIP is a highly capable VLM that requires significantly less VRAM (~1GB-2GB) compared to the massive 16GB+ requirements of LLaVA 7B. This allows the API to run smoothly on edge devices and consumer GPUs without out-of-memory (OOM) crashes.
-* **Speed:** Inference time is dramatically reduced, enabling true real-time disaster reasoning.
-
-*(See the guide below if you wish to run the full LLaVA architecture).*
-
-## 🔹 Technologies
-- PyTorch  
-- Hugging Face Transformers  
-- FastAPI (Backend API)
-- Python  
-
-## 🔹 Frontend
-- AI-assisted UI (Antigravity + Gemini Pro AI)  
-- Futuristic dashboard  
-
-## 🔹 Deployment
-- Docker  
-- GPU-enabled Cloud Hosting  
-
----
-
-# 🚀 Features
-
-- 📷 Image Upload  
-- 💬 Natural Language Questions  
-- 🤖 Contextual AI Responses  
-- 📊 Confidence Score  
-- ⚡ Real-Time Inference  
-- 📜 Session History  
-
----
-
-# 📂 Project Structure
-
-```text
-Disaster-VQA-Response-System/
-│
-├── backend/
-│   ├── main.py (FastAPI Server)
-│   ├── ml/model_pipeline.py (VQA Inference)
-│   └── routers/
-├── frontend/
-│   ├── index.html
-│   ├── style.css
-│   └── script.js
-├── models/
-├── docker/
-└── README.md
+```sh
+docker build -t disaster-vqa .
+docker run --rm -p 127.0.0.1:8000:8000 -v disaster-models:/models disaster-vqa
 ```
 
----
+The named volume caches model files across runs. For predownloaded models, mount the BLIP directory at /blip and set `-e BLIP_SOURCE=/blip`. Mount the detection weights at /models/yolov8n.pt.
 
-# ⚡ Development Note
+## API and data handling
 
-The core logic, model integration, backend architecture, and AI inference pipeline are fully self-designed and implemented using Python, FastAPI, and PyTorch.
+Interactive documentation is at /docs. Example request with a local image:
 
-The frontend interface was developed with the assistance of AI-powered tools (Antigravity and Gemini Pro AI) to accelerate modern UI development, while maintaining full backend ownership and integration control.
+```sh
+curl -c cookies.txt -F image=@scene.jpg -F 'question=What vehicles are visible?' http://127.0.0.1:8000/api/analyze
+curl -b cookies.txt 'http://127.0.0.1:8000/api/history?limit=10'
+```
 
----
+- POST /api/analyze returns answer, model, inference_time_ms (BLIP only, excluding loading), confidence and risk_level. Confidence is the geometric mean of greedy token probabilities excluding special tokens. It is not calibrated for correctness. Risk is always Unassessed.
+- detected_objects contains labels, scores and pixel boxes [left, top, right, bottom] on the resized image. annotated_image is a JPEG data URL if detections exist. An empty list means no detections. A null value means detection failed. BLIP failure returns HTTP 503 with no answer.
+- GET /api/history accepts limits from 1 to 100. A session cookie scopes the results. One process holds the last 100 successful entries across sessions in memory, without images. Restarting clears them.
+- GET /api/health reports process health and whether each model has loaded. Models load on demand.
 
-# 🛠️ Running with LLaVA 1.5 (Advanced Setup)
+Use one worker. Inference is serialized to limit memory use. Keep the service private. Before exposing it to others, add authentication, TLS, request body limits at the proxy and rate limiting. Review third-party model and Ultralytics licenses before redistribution.
 
-If you have access to a High-End GPU (e.g., RTX 3090, 4090, or A100 with 16GB+ VRAM) and wish to utilize the **LLaVA 1.5 7B** model instead of BLIP, follow these steps to modify the backend:
+## Tests
 
-1. **Install Quantization Libraries**  
-   To load LLaVA efficiently, assure `bitsandbytes` is installed to support 4-bit load:
-   ```bash
-   pip install bitsandbytes accelerate
-   ```
+```sh
+python -m pip install httpx
+python -m unittest discover -s tests -v
+RUN_MODELS=1 python -m unittest discover -s tests -v
+```
 
-2. **Modify the Pipeline Code**  
-   Open `backend/ml/model_pipeline.py` and replace the BLIP classes with LLaVA:
-   
-   ```python
-   # Replace these imports:
-   # from transformers import BlipProcessor, BlipForQuestionAnswering
-   
-   # With LLaVA imports:
-   from transformers import AutoProcessor, LlavaForConditionalGeneration
-   from transformers import BitsAndBytesConfig
-   ```
+The second run also checks the real models against the bus photo packaged with Ultralytics. This is a functional check, not a disaster accuracy benchmark.
 
-3. **Update Model Initialization**  
-   Change the `__init__` and `load_model` methods:
-   ```python
-   def __init__(self, model_id="llava-hf/llava-1.5-7b-hf"):
-       # ... setup code ...
-       
-   def load_model(self):
-       self.processor = AutoProcessor.from_pretrained(self.model_id)
-       
-       bnb_config = BitsAndBytesConfig(
-           load_in_4bit=True,
-           bnb_4bit_compute_dtype=torch.float16
-       )
-       
-       self.model = LlavaForConditionalGeneration.from_pretrained(
-           self.model_id,
-           quantization_config=bnb_config,
-           low_cpu_mem_usage=True
-       )
-   ```
+## Author
 
-4. **Update Inference Prompt**  
-   LLaVA requires a specific prompt template format. Update the `generate` pipeline:
-   ```python
-   prompt = f"USER: <image>\n{question}\nASSISTANT:"
-   inputs = self.processor(text=prompt, images=image, return_tensors="pt")
-   ```
-
-Restart the FastAPI server. **Note:** The initial start will download roughly 10GB of weights from Hugging Face.
-
----
-
-# 🌍 Future Scope
-
-- 🎥 Video-based Disaster Analysis  
-- 🗺 GIS Mapping Integration  
-- 🚨 Automated Alert Systems  
-- 📡 Edge Deployment  
-- 🌐 Multilingual Support  
-
----
- 
-# 👨‍💻 Author
-
-**Gautam N Chipkar**  
-B.E – Artificial Intelligence & Data Science  
-
----
-
-# ⭐ Support
-
-If you find this project valuable, consider giving it a star ⭐ 
+Gautam N Chipkar · B.E – Artificial Intelligence & Data Science
