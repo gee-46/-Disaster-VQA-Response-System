@@ -196,6 +196,10 @@ RUN_MODELS=1 python -m unittest discover -s tests -v
 
 The second run also checks the real models against the bus photo packaged with Ultralytics. This is a functional check, not a disaster accuracy benchmark.
 
+## Licensing
+
+The [repository license](LICENSE) covers this project’s source. Check the [BLIP model card](https://huggingface.co/Salesforce/blip-vqa-base), [Ultralytics licensing options](https://www.ultralytics.com/license) and [COCO terms](https://cocodataset.org/#termsofuse) separately when planning distribution or reuse of model weights and images.
+
 ## Author
 
 Gautam N Chipkar · B.E – Artificial Intelligence & Data Science
